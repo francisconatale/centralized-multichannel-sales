@@ -31,13 +31,13 @@ class MercadoLibreAdapterTest {
 
     @Test
     void shouldSendDistributedStockWithXVersionHeader() {
-        ConnectedStore store = new ConnectedStore(Channel.MERCADOLIBRE, "468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
+        ConnectedStore store = ConnectedStore.mercadolibre("468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
         Warehouse wh = new Warehouse("Principal", true);
-        ConnectedWarehouse cwh = new ConnectedWarehouse(store, wh, "node-1", WarehouseType.SELLING_ADDRESS, false, 42L);
-        Product product = new Product("Remera", null, null, null);
-        Variant variant = new Variant(product, "REM-1", null, new BigDecimal("1000"), null, true, null, null);
-        PublishedProduct pp = new PublishedProduct(store, product, "MLA123", "MLA31447", null, null, "UP-999");
-        PublishedVariant pv = new PublishedVariant(pp, variant, "VAR-1", "REM-1", null, null, SyncStatus.LINKED);
+        ConnectedWarehouse cwh = ConnectedWarehouse.mercadolibre(store, wh, "node-1", WarehouseType.SELLING_ADDRESS, false, 42L);
+        Product product = Product.create("Remera");
+        Variant variant = Variant.create(product, "REM-1", new BigDecimal("1000"));
+        PublishedProduct pp = PublishedProduct.mercadolibre(store, product, "MLA123", "MLA31447", "UP-999");
+        PublishedVariant pv = PublishedVariant.linked(pp, variant, "VAR-1", "REM-1");
 
         mockServer.expect(requestTo("https://api.mercadolibre.com/user-products/UP-999/stock/type/selling_address"))
                 .andExpect(method(HttpMethod.PUT))
@@ -52,13 +52,13 @@ class MercadoLibreAdapterTest {
 
     @Test
     void shouldSend999WhenTrackStockIsFalse() {
-        ConnectedStore store = new ConnectedStore(Channel.MERCADOLIBRE, "468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
+        ConnectedStore store = ConnectedStore.mercadolibre("468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
         Warehouse wh = new Warehouse("Principal", true);
-        ConnectedWarehouse cwh = new ConnectedWarehouse(store, wh, "node-1", WarehouseType.SELLING_ADDRESS, false, 7L);
-        Product product = new Product("Curso", null, null, null);
-        Variant variant = new Variant(product, "CUR-1", null, new BigDecimal("5000"), null, false, null, null);
-        PublishedProduct pp = new PublishedProduct(store, product, "MLA123", "MLA31447", null, null, "UP-999");
-        PublishedVariant pv = new PublishedVariant(pp, variant, null, "CUR-1", null, null, SyncStatus.LINKED);
+        ConnectedWarehouse cwh = ConnectedWarehouse.mercadolibre(store, wh, "node-1", WarehouseType.SELLING_ADDRESS, false, 7L);
+        Product product = Product.create("Curso");
+        Variant variant = Variant.untracked(product, "CUR-1", new BigDecimal("5000"));
+        PublishedProduct pp = PublishedProduct.mercadolibre(store, product, "MLA123", "MLA31447", "UP-999");
+        PublishedVariant pv = PublishedVariant.linked(pp, variant, "", "CUR-1");
 
         mockServer.expect(requestTo("https://api.mercadolibre.com/user-products/UP-999/stock/type/selling_address"))
                 .andExpect(method(HttpMethod.PUT))
@@ -71,13 +71,13 @@ class MercadoLibreAdapterTest {
 
     @Test
     void shouldRejectReadOnlyFullWarehouse() {
-        ConnectedStore store = new ConnectedStore(Channel.MERCADOLIBRE, "468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
+        ConnectedStore store = ConnectedStore.mercadolibre("468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
         Warehouse wh = new Warehouse("Full ML", false);
-        ConnectedWarehouse cwh = new ConnectedWarehouse(store, wh, "full-1", WarehouseType.MELI_FACILITY, true, 1L);
-        Product product = new Product("Remera", null, null, null);
-        Variant variant = new Variant(product, "REM-1", null, new BigDecimal("1000"), null, true, null, null);
-        PublishedProduct pp = new PublishedProduct(store, product, "MLA123", "MLA31447", null, null, "UP-999");
-        PublishedVariant pv = new PublishedVariant(pp, variant, "VAR-1", "REM-1", null, null, SyncStatus.LINKED);
+        ConnectedWarehouse cwh = ConnectedWarehouse.mercadolibre(store, wh, "full-1", WarehouseType.MELI_FACILITY, true, 1L);
+        Product product = Product.create("Remera");
+        Variant variant = Variant.create(product, "REM-1", new BigDecimal("1000"));
+        PublishedProduct pp = PublishedProduct.mercadolibre(store, product, "MLA123", "MLA31447", "UP-999");
+        PublishedVariant pv = PublishedVariant.linked(pp, variant, "VAR-1", "REM-1");
 
         assertThatThrownBy(() -> adapter.updateStock(store, cwh, pp, pv, 5))
                 .isInstanceOf(IllegalStateException.class);

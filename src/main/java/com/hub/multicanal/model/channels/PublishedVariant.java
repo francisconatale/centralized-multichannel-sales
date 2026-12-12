@@ -84,4 +84,12 @@ public class PublishedVariant {
         this.priceOverride = priceOverride;
         this.syncStatus = syncStatus;
     }
+
+    public static PublishedVariant linked(
+            PublishedProduct publishedProduct,
+            Variant variant,
+            String externalVariantId,
+            String externalSku) {
+        return new PublishedVariant(publishedProduct, variant, externalVariantId, externalSku, null, null, SyncStatus.LINKED);
+    }
 }

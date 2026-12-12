@@ -30,13 +30,13 @@ class TiendanubeAdapterTest {
 
     @Test
     void shouldSendStockUpdateToTiendanube() {
-        ConnectedStore store = new ConnectedStore(Channel.TIENDANUBE, "12345", "tn-token", null, null);
+        ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
         Warehouse wh = new Warehouse("Principal", true);
-        ConnectedWarehouse cwh = new ConnectedWarehouse(store, wh, "loc-1", null, false, null);
-        Product product = new Product("Remera", null, null, null);
-        Variant variant = new Variant(product, "REM-1", null, new BigDecimal("1000"), null, true, null, null);
-        PublishedProduct pp = new PublishedProduct(store, product, "999", null, null, null, null);
-        PublishedVariant pv = new PublishedVariant(pp, variant, "888", "REM-1", null, null, SyncStatus.LINKED);
+        ConnectedWarehouse cwh = ConnectedWarehouse.tiendanube(store, wh, "loc-1");
+        Product product = Product.create("Remera");
+        Variant variant = Variant.create(product, "REM-1", new BigDecimal("1000"));
+        PublishedProduct pp = PublishedProduct.tiendanube(store, product, "999");
+        PublishedVariant pv = PublishedVariant.linked(pp, variant, "888", "REM-1");
 
         mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/999/variants/888"))
                 .andExpect(method(HttpMethod.PUT))
@@ -52,13 +52,13 @@ class TiendanubeAdapterTest {
 
     @Test
     void shouldSendNullStockWhenTrackStockIsFalse() {
-        ConnectedStore store = new ConnectedStore(Channel.TIENDANUBE, "12345", "tn-token", null, null);
+        ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
         Warehouse wh = new Warehouse("Principal", true);
-        ConnectedWarehouse cwh = new ConnectedWarehouse(store, wh, "loc-1", null, false, null);
-        Product product = new Product("Curso Digital", null, null, null);
-        Variant variant = new Variant(product, "CUR-1", null, new BigDecimal("5000"), null, false, null, null);
-        PublishedProduct pp = new PublishedProduct(store, product, "999", null, null, null, null);
-        PublishedVariant pv = new PublishedVariant(pp, variant, "888", "CUR-1", null, null, SyncStatus.LINKED);
+        ConnectedWarehouse cwh = ConnectedWarehouse.tiendanube(store, wh, "loc-1");
+        Product product = Product.create("Curso Digital");
+        Variant variant = Variant.untracked(product, "CUR-1", new BigDecimal("5000"));
+        PublishedProduct pp = PublishedProduct.tiendanube(store, product, "999");
+        PublishedVariant pv = PublishedVariant.linked(pp, variant, "888", "CUR-1");
 
         mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/999/variants/888"))
                 .andExpect(method(HttpMethod.PUT))

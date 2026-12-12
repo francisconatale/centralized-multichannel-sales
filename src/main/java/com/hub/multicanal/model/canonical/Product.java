@@ -46,10 +46,14 @@ public class Product {
         this.title = title;
         this.description = description;
         this.brand = brand;
-        this.attributes = attributes;
+        this.attributes = attributes != null ? attributes : Map.of();
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public static Product create(String title) {
+        return new Product(title, "", "", Map.of());
     }
 
     public void updateDetails(String title, String description, String brand, Map<String, Object> attributes) {

@@ -66,6 +66,20 @@ public class ConnectedWarehouse {
         this.lastXVersion = lastXVersion;
     }
 
+    public static ConnectedWarehouse tiendanube(ConnectedStore store, Warehouse warehouse, String externalWarehouseId) {
+        return new ConnectedWarehouse(store, warehouse, externalWarehouseId, null, false, null);
+    }
+
+    public static ConnectedWarehouse mercadolibre(
+            ConnectedStore store,
+            Warehouse warehouse,
+            String externalWarehouseId,
+            WarehouseType type,
+            boolean isReadOnly,
+            Long lastXVersion) {
+        return new ConnectedWarehouse(store, warehouse, externalWarehouseId, type, isReadOnly, lastXVersion);
+    }
+
     public void updateLastXVersion(Long lastXVersion) {
         this.lastXVersion = lastXVersion;
     }

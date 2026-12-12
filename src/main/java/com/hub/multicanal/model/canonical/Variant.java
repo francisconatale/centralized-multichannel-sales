@@ -78,7 +78,15 @@ public class Variant {
         this.promotionalPrice = promotionalPrice;
         this.trackStock = trackStock;
         this.weightGrams = weightGrams;
-        this.dimensions = dimensions;
+        this.dimensions = dimensions != null ? dimensions : Map.of();
+    }
+
+    public static Variant create(Product product, String sku, BigDecimal price) {
+        return new Variant(product, sku, "", price, null, true, null, Map.of());
+    }
+
+    public static Variant untracked(Product product, String sku, BigDecimal price) {
+        return new Variant(product, sku, "", price, null, false, null, Map.of());
     }
 
     public void updatePricing(BigDecimal price, BigDecimal promotionalPrice) {

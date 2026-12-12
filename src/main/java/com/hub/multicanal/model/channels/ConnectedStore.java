@@ -61,6 +61,14 @@ public class ConnectedStore {
         this.expiresAt = expiresAt;
     }
 
+    public static ConnectedStore tiendanube(String externalUserId, String accessToken) {
+        return new ConnectedStore(Channel.TIENDANUBE, externalUserId, accessToken, null, null);
+    }
+
+    public static ConnectedStore mercadolibre(String externalUserId, String accessToken, String refreshToken, Instant expiresAt) {
+        return new ConnectedStore(Channel.MERCADOLIBRE, externalUserId, accessToken, refreshToken, expiresAt);
+    }
+
     public void updateTokens(String accessToken, String refreshToken, Instant expiresAt) {
         if (accessToken == null || accessToken.isBlank()) {
             throw new IllegalArgumentException("Access token is required");

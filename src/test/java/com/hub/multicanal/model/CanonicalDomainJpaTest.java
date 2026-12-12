@@ -53,22 +53,22 @@ class CanonicalDomainJpaTest {
 
     @Test
     void shouldRejectDuplicateSku() {
-        Product product = productRepository.save(new Product("Taza", null, null, null));
-        variantRepository.saveAndFlush(new Variant(product, "TAZA-01", null, new BigDecimal("5000.00"), null, true, null, null));
+        Product product = productRepository.save(Product.create("Taza"));
+        variantRepository.saveAndFlush(Variant.create(product, "TAZA-01", new BigDecimal("5000.00")));
 
-        Variant duplicate = new Variant(product, "TAZA-01", null, new BigDecimal("6000.00"), null, true, null, null);
+        Variant duplicate = Variant.create(product, "TAZA-01", new BigDecimal("6000.00"));
         assertThatThrownBy(() -> variantRepository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void shouldEnforceDomainInvariants() {
-        Product product = new Product("Gorra", null, null, null);
+        Product product = Product.create("Gorra");
 
-        assertThatThrownBy(() -> new Variant(product, "GOR-01", null, new BigDecimal("-10"), null, true, null, null))
+        assertThatThrownBy(() -> Variant.create(product, "GOR-01", new BigDecimal("-10")))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        assertThatThrownBy(() -> new Variant(product, "GOR-01", null, new BigDecimal("100"), new BigDecimal("120"), true, null, null))
+        assertThatThrownBy(() -> new Variant(product, "GOR-01", "", new BigDecimal("100"), new BigDecimal("120"), true, null, Map.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

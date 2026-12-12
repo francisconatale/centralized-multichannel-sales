@@ -73,4 +73,17 @@ public class PublishedProduct {
         this.externalCategories = externalCategories;
         this.userProductId = userProductId;
     }
+
+    public static PublishedProduct tiendanube(ConnectedStore store, Product product, String externalProductId) {
+        return new PublishedProduct(store, product, externalProductId, null, null, List.of(), null);
+    }
+
+    public static PublishedProduct mercadolibre(
+            ConnectedStore store,
+            Product product,
+            String externalProductId,
+            String categoryId,
+            String userProductId) {
+        return new PublishedProduct(store, product, externalProductId, categoryId, null, List.of(), userProductId);
+    }
 }

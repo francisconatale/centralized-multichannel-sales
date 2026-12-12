@@ -41,24 +41,24 @@ class StockSyncServiceTest {
 
     @Test
     void shouldAdjustStockAndSyncOnlyWritableWarehouses() {
-        Product product = productRepository.save(new Product("Remera", null, null, null));
-        Variant variant = variantRepository.save(new Variant(product, "REM-1", null, new BigDecimal("1000"), null, true, null, null));
+        Product product = productRepository.save(Product.create("Remera"));
+        Variant variant = variantRepository.save(Variant.create(product, "REM-1", new BigDecimal("1000")));
         Warehouse warehouse = warehouseRepository.save(new Warehouse("Principal", true));
         warehouseStockRepository.save(new WarehouseStock(variant, warehouse, 10));
 
-        ConnectedStore tnStore = connectedStoreRepository.save(new ConnectedStore(Channel.TIENDANUBE, "111", "tok", null, null));
-        ConnectedStore mlStore = connectedStoreRepository.save(new ConnectedStore(Channel.MERCADOLIBRE, "222", "tok", "ref", null));
+        ConnectedStore tnStore = connectedStoreRepository.save(ConnectedStore.tiendanube("111", "tok"));
+        ConnectedStore mlStore = connectedStoreRepository.save(ConnectedStore.mercadolibre("222", "tok", "ref", null));
 
-        connectedWarehouseRepository.save(new ConnectedWarehouse(tnStore, warehouse, "loc-1", null, false, null));
-        connectedWarehouseRepository.save(new ConnectedWarehouse(mlStore, warehouse, "full-1", WarehouseType.MELI_FACILITY, true, null));
+        connectedWarehouseRepository.save(ConnectedWarehouse.tiendanube(tnStore, warehouse, "loc-1"));
+        connectedWarehouseRepository.save(ConnectedWarehouse.mercadolibre(mlStore, warehouse, "full-1", WarehouseType.MELI_FACILITY, true, 0L));
 
-        PublishedProduct ppTn = new PublishedProduct(tnStore, product, "999", null, null, null, null);
-        PublishedProduct ppMl = new PublishedProduct(mlStore, product, "MLA1", "MLA1", null, null, "UP1");
+        PublishedProduct ppTn = PublishedProduct.tiendanube(tnStore, product, "999");
+        PublishedProduct ppMl = PublishedProduct.mercadolibre(mlStore, product, "MLA1", "MLA1", "UP1");
         entityManager.persist(ppTn);
         entityManager.persist(ppMl);
 
-        publishedVariantRepository.save(new PublishedVariant(ppTn, variant, "888", "REM-1", null, null, SyncStatus.LINKED));
-        publishedVariantRepository.save(new PublishedVariant(ppMl, variant, "777", "REM-1", null, null, SyncStatus.LINKED));
+        publishedVariantRepository.save(PublishedVariant.linked(ppTn, variant, "888", "REM-1"));
+        publishedVariantRepository.save(PublishedVariant.linked(ppMl, variant, "777", "REM-1"));
         entityManager.flush();
 
         List<Channel> syncedChannels = new ArrayList<>();
