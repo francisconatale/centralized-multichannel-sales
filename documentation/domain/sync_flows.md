@@ -31,7 +31,7 @@ flowchart LR
 
 1. **Agregar:** se sube la imagen original al Storage/CDN del Hub (`ProductImage`), luego cada adapter la sincroniza (`POST /pictures/items/upload` en ML; `POST /products/{id}/images` en TN) y guarda el puntero en `PublishedImage`.
 2. **Reordenar:** se actualiza `ProductImage.position` y se envía el orden actualizado a TN (`PUT .../images/{imageId}`) y a ML (`PUT /items/{id}` con `pictures[]`).
-3. **Eliminar:** primero se desvincula/elimina en cada canal usando `PublishedImage.external_image_id`, luego se borra `PublishedImage` y finalmente `ProductImage`.
+3. **Eliminar:** **primero afuera, después adentro** — primero se elimina en cada canal conectado usando `PublishedImage.external_image_id` (`DELETE` en TN / quitar de `pictures[]` en ML), y recién cuando responden OK se borran `PublishedImage`, `ProductImage` y el archivo del Storage/CDN. *(Si se borrara primero en la DB y fallara un canal, se perdería el `external_image_id` para reintentar).*
 
 ---
 
