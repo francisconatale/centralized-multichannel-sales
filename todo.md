@@ -3,6 +3,7 @@
 ## Pendientes de Dominio y Funcionalidad
 
 1. **Mapeo de Categorías (`Category` + `ChannelCategoryMapping`)**
+   - Investigar en profundidad qué atributos obligatorios (`required`, `catalog_required`), ejes de variación (`allow_variations`) y reglas especiales (ej. `SIZE_GRID_ID` en indumentaria, compatibilidades en autopartes) exige cada categoría en MercadoLibre (`/categories/{id}/attributes`) y Tiendanube.
    - Agregar `Category` en el Dominio Canónico (`Product` → `Category`).
    - Agregar `ChannelCategoryMapping` (`category_id`, `channel`, `external_category_id`) para resolver automáticamente el `category_id` de MercadoLibre y las categorías de Tiendanube al publicar en 1 clic.
 
