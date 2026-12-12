@@ -1,5 +1,12 @@
 package com.hub.multicanal.adapter;
 
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.CreateProductRequest;
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.ImageRequest;
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.ImageResponse;
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.ProductResponse;
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.PublishStatusRequest;
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.StockUpdateRequest;
+import com.hub.multicanal.adapter.dto.TiendanubeDtos.UpdateProductRequest;
 import com.hub.multicanal.model.canonical.Product;
 import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
@@ -42,32 +49,31 @@ public class TiendanubeAdapter implements ChannelAdapter {
         if (variants == null || variants.isEmpty()) {
             throw new IllegalArgumentException("At least one variant is required");
         }
-        Map<String, Object> body = Map.of(
-                "name", Map.of("es", product.getTitle()),
-                "variants", variants.stream()
-                        .map(v -> Map.of("sku", v.getSku(), "price", v.getPrice().toPlainString()))
-                        .toList()
-        );
+        CreateProductRequest request = new CreateProductRequest(
+                Map.of("es", product.getTitle()),
+                variants.stream()
+                        .map(variant -> new CreateProductRequest.VariantPayload(
+                                variant.getSku(),
+                                variant.getPrice().toPlainString()))
+                        .toList());
 
-        Map<?, ?> response = restClient.post()
+        ProductResponse response = restClient.post()
                 .uri("/{storeId}/products", store.getExternalUserId())
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .header("User-Agent", "HubMulticanal/1.0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
+                .body(request)
                 .retrieve()
-                .body(Map.class);
+                .body(ProductResponse.class);
 
-        String externalProductId = String.valueOf(response.get("id"));
-        return List.of(PublishedProduct.tiendanube(store, product, externalProductId));
+        return List.of(PublishedProduct.tiendanube(store, product, String.valueOf(response.id())));
     }
 
     @Override
     public void updateProduct(ConnectedStore store, PublishedProduct publishedProduct, Product product) {
-        Map<String, Object> body = Map.of(
-                "name", Map.of("es", product.getTitle()),
-                "description", Map.of("es", product.getDescription())
-        );
+        UpdateProductRequest request = new UpdateProductRequest(
+                Map.of("es", product.getTitle()),
+                Map.of("es", product.getDescription()));
 
         restClient.put()
                 .uri("/{storeId}/products/{productId}",
@@ -76,7 +82,7 @@ public class TiendanubeAdapter implements ChannelAdapter {
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .header("User-Agent", "HubMulticanal/1.0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
+                .body(request)
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -90,7 +96,7 @@ public class TiendanubeAdapter implements ChannelAdapter {
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .header("User-Agent", "HubMulticanal/1.0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("published", false))
+                .body(new PublishStatusRequest(false))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -102,17 +108,17 @@ public class TiendanubeAdapter implements ChannelAdapter {
             List<ProductImage> images) {
         List<PublishedImage> synced = new ArrayList<>();
         for (ProductImage image : images) {
-            Map<?, ?> response = restClient.post()
+            ImageResponse response = restClient.post()
                     .uri("/{storeId}/products/{productId}/images",
                             store.getExternalUserId(),
                             publishedProduct.getExternalProductId())
                     .header("Authorization", "Bearer " + store.getAccessToken())
                     .header("User-Agent", "HubMulticanal/1.0")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("src", image.getUrl(), "position", image.getPosition()))
+                    .body(new ImageRequest(image.getUrl(), image.getPosition()))
                     .retrieve()
-                    .body(Map.class);
-            synced.add(new PublishedImage(store, image, String.valueOf(response.get("id"))));
+                    .body(ImageResponse.class);
+            synced.add(new PublishedImage(store, image, String.valueOf(response.id())));
         }
         return synced;
     }
@@ -126,9 +132,6 @@ public class TiendanubeAdapter implements ChannelAdapter {
             int quantity) {
         Integer effectiveStock = publishedVariant.getVariant().isTrackStock() ? quantity : null;
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("stock", effectiveStock);
-
         restClient.put()
                 .uri("/{storeId}/products/{productId}/variants/{variantId}",
                         store.getExternalUserId(),
@@ -137,7 +140,7 @@ public class TiendanubeAdapter implements ChannelAdapter {
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .header("User-Agent", "HubMulticanal/1.0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
+                .body(new StockUpdateRequest(effectiveStock))
                 .retrieve()
                 .toBodilessEntity();
     }

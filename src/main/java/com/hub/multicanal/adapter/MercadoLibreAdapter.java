@@ -1,5 +1,11 @@
 package com.hub.multicanal.adapter;
 
+import com.hub.multicanal.adapter.dto.MercadoLibreDtos.CreateItemRequest;
+import com.hub.multicanal.adapter.dto.MercadoLibreDtos.ItemResponse;
+import com.hub.multicanal.adapter.dto.MercadoLibreDtos.PicturesRequest;
+import com.hub.multicanal.adapter.dto.MercadoLibreDtos.StockUpdateRequest;
+import com.hub.multicanal.adapter.dto.MercadoLibreDtos.UpdateStatusRequest;
+import com.hub.multicanal.adapter.dto.MercadoLibreDtos.UpdateTitleRequest;
 import com.hub.multicanal.model.canonical.Product;
 import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
@@ -51,28 +57,24 @@ public class MercadoLibreAdapter implements ChannelAdapter {
 
         List<PublishedProduct> published = new ArrayList<>();
         for (Map.Entry<BigDecimal, List<Variant>> entry : byPrice.entrySet()) {
-            Map<String, Object> body = Map.of(
-                    "title", product.getTitle(),
-                    "category_id", categoryId,
-                    "price", entry.getKey(),
-                    "variations", entry.getValue().stream()
-                            .map(v -> Map.of("price", entry.getKey(), "seller_custom_field", v.getSku()))
-                            .toList()
-            );
+            CreateItemRequest request = new CreateItemRequest(
+                    product.getTitle(),
+                    categoryId,
+                    entry.getKey(),
+                    entry.getValue().stream()
+                            .map(variant -> new CreateItemRequest.VariationPayload(entry.getKey(), variant.getSku()))
+                            .toList());
 
-            Map<?, ?> response = restClient.post()
+            ItemResponse response = restClient.post()
                     .uri("/items")
                     .header("Authorization", "Bearer " + store.getAccessToken())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
+                    .body(request)
                     .retrieve()
-                    .body(Map.class);
+                    .body(ItemResponse.class);
 
-            String externalId = String.valueOf(response.get("id"));
-            String userProductId = response.get("user_product_id") != null
-                    ? String.valueOf(response.get("user_product_id"))
-                    : "";
-            published.add(PublishedProduct.mercadolibre(store, product, externalId, categoryId, userProductId));
+            String userProductId = response.userProductId() != null ? response.userProductId() : "";
+            published.add(PublishedProduct.mercadolibre(store, product, response.id(), categoryId, userProductId));
         }
         return published;
     }
@@ -83,7 +85,7 @@ public class MercadoLibreAdapter implements ChannelAdapter {
                 .uri("/items/{itemId}", publishedProduct.getExternalProductId())
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("title", product.getTitle()))
+                .body(new UpdateTitleRequest(product.getTitle()))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -94,7 +96,7 @@ public class MercadoLibreAdapter implements ChannelAdapter {
                 .uri("/items/{itemId}", publishedProduct.getExternalProductId())
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("status", "paused"))
+                .body(new UpdateStatusRequest("paused"))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -104,20 +106,20 @@ public class MercadoLibreAdapter implements ChannelAdapter {
             ConnectedStore store,
             PublishedProduct publishedProduct,
             List<ProductImage> images) {
-        List<Map<String, String>> pictures = images.stream()
-                .map(img -> Map.of("source", img.getUrl()))
+        List<PicturesRequest.PictureSource> pictures = images.stream()
+                .map(image -> new PicturesRequest.PictureSource(image.getUrl()))
                 .toList();
 
         restClient.put()
                 .uri("/items/{itemId}", publishedProduct.getExternalProductId())
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("pictures", pictures))
+                .body(new PicturesRequest(pictures))
                 .retrieve()
                 .toBodilessEntity();
 
         return images.stream()
-                .map(img -> new PublishedImage(store, img, img.getUrl()))
+                .map(image -> new PublishedImage(store, image, image.getUrl()))
                 .toList();
     }
 
@@ -148,7 +150,7 @@ public class MercadoLibreAdapter implements ChannelAdapter {
                 .header("Authorization", "Bearer " + store.getAccessToken())
                 .header("x-version", String.valueOf(warehouse.getLastXVersion()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("quantity", effectiveQuantity))
+                .body(new StockUpdateRequest(effectiveQuantity))
                 .retrieve()
                 .toBodilessEntity();
     }

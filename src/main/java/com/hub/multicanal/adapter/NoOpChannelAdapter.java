@@ -56,6 +56,5 @@ public final class NoOpChannelAdapter implements ChannelAdapter {
             PublishedProduct publishedProduct,
             PublishedVariant publishedVariant,
             int quantity) {
-        // Null Object: intentionally does nothing when no adapter is registered for a channel
     }
 }
