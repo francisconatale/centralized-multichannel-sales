@@ -32,14 +32,15 @@ class TiendanubeAdapterTest {
     }
 
     @Test
-    void shouldSendStockUpdateToTiendanube() {
+    void shouldSendStockUpdateWithAuthAndUserAgentHeaders_whenVariantTracksStock() {
+        // Arrange
         ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
-        Warehouse wh = new Warehouse("Principal", true);
-        ConnectedWarehouse cwh = ConnectedWarehouse.tiendanube(store, wh, "loc-1");
+        Warehouse warehouse = new Warehouse("Principal", true);
+        ConnectedWarehouse connectedWarehouse = ConnectedWarehouse.tiendanube(store, warehouse, "loc-1");
         Product product = Product.create("Remera");
         Variant variant = Variant.create(product, "REM-1", new BigDecimal("1000"));
-        PublishedProduct pp = PublishedProduct.tiendanube(store, product, "999");
-        PublishedVariant pv = PublishedVariant.linked(pp, variant, "888", "REM-1");
+        PublishedProduct publishedProduct = PublishedProduct.tiendanube(store, product, "999");
+        PublishedVariant publishedVariant = PublishedVariant.linked(publishedProduct, variant, "888", "REM-1");
 
         mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/999/variants/888"))
                 .andExpect(method(HttpMethod.PUT))
@@ -49,54 +50,68 @@ class TiendanubeAdapterTest {
                 .andExpect(jsonPath("$.stock").value(15))
                 .andRespond(withSuccess());
 
-        adapter.updateStock(store, cwh, pp, pv, 15);
+        // Act
+        adapter.updateStock(store, connectedWarehouse, publishedProduct, publishedVariant, 15);
+
+        // Assert
         mockServer.verify();
     }
 
     @Test
-    void shouldSendNullStockWhenTrackStockIsFalse() {
+    void shouldOmitStockField_whenVariantDoesNotTrackStock() {
+        // Arrange
         ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
-        Warehouse wh = new Warehouse("Principal", true);
-        ConnectedWarehouse cwh = ConnectedWarehouse.tiendanube(store, wh, "loc-1");
+        Warehouse warehouse = new Warehouse("Principal", true);
+        ConnectedWarehouse connectedWarehouse = ConnectedWarehouse.tiendanube(store, warehouse, "loc-1");
         Product product = Product.create("Curso Digital");
-        Variant variant = Variant.untracked(product, "CUR-1", new BigDecimal("5000"));
-        PublishedProduct pp = PublishedProduct.tiendanube(store, product, "999");
-        PublishedVariant pv = PublishedVariant.linked(pp, variant, "888", "CUR-1");
+        Variant untrackedVariant = Variant.untracked(product, "CUR-1", new BigDecimal("5000"));
+        PublishedProduct publishedProduct = PublishedProduct.tiendanube(store, product, "999");
+        PublishedVariant publishedVariant = PublishedVariant.linked(publishedProduct, untrackedVariant, "888", "CUR-1");
 
         mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/999/variants/888"))
                 .andExpect(method(HttpMethod.PUT))
                 .andExpect(jsonPath("$.stock").doesNotExist())
                 .andRespond(withSuccess());
 
-        adapter.updateStock(store, cwh, pp, pv, 10);
+        // Act
+        adapter.updateStock(store, connectedWarehouse, publishedProduct, publishedVariant, 10);
+
+        // Assert
         mockServer.verify();
     }
 
     @Test
-    void shouldPublishSingleProductEvenWhenVariantsHaveDifferentPrices() {
+    void shouldPublishSingleProduct_whenVariantsHaveDifferentPrices() {
+        // Arrange
         ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
         Product product = Product.create("Remera");
-        Variant v1 = Variant.create(product, "REM-S", new BigDecimal("15000"));
-        Variant v2 = Variant.create(product, "REM-XXL", new BigDecimal("18000"));
+        Variant smallVariant = Variant.create(product, "REM-S", new BigDecimal("15000"));
+        Variant extraLargeVariant = Variant.create(product, "REM-XXL", new BigDecimal("18000"));
 
         mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.variants.length()").value(2))
-                .andRespond(withSuccess("{\"id\": 987654}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"id\": 987654, \"variants\": [{\"id\": 101, \"sku\": \"REM-S\"}, {\"id\": 102, \"sku\": \"REM-XXL\"}]}", MediaType.APPLICATION_JSON));
 
-        List<PublishedProduct> result = adapter.publishProduct(store, product, List.of(v1, v2), "");
+        // Act
+        List<PublishResult> publishResults = adapter.publishProduct(
+                store, product, List.of(smallVariant, extraLargeVariant), "");
 
+        // Assert
         mockServer.verify();
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getExternalProductId()).isEqualTo("987654");
+        assertThat(publishResults).hasSize(1);
+        assertThat(publishResults.get(0).publishedProduct().getExternalProductId()).isEqualTo("987654");
+        assertThat(publishResults.get(0).publishedVariants()).extracting(PublishedVariant::getExternalVariantId)
+                .containsExactly("101", "102");
     }
 
     @Test
-    void shouldUpdatePauseAndSyncImagesInTiendanube() {
+    void shouldUpdateNameUnpublishAndSyncImages_whenManagingPublishedProductInTiendanube() {
+        // Arrange
         ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
         Product product = Product.create("Remera Editada");
-        PublishedProduct pp = PublishedProduct.tiendanube(store, product, "987654");
-        ProductImage img = new ProductImage(product, null, "https://cdn.hub.com/img1.jpg", 1, "Remera");
+        PublishedProduct publishedProduct = PublishedProduct.tiendanube(store, product, "987654");
+        ProductImage productImage = new ProductImage(product, null, "https://cdn.hub.com/img1.jpg", 1, "Remera");
 
         mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/987654"))
                 .andExpect(method(HttpMethod.PUT))
@@ -113,12 +128,14 @@ class TiendanubeAdapterTest {
                 .andExpect(jsonPath("$.src").value("https://cdn.hub.com/img1.jpg"))
                 .andRespond(withSuccess("{\"id\": 555}", MediaType.APPLICATION_JSON));
 
-        adapter.updateProduct(store, pp, product);
-        adapter.pauseProduct(store, pp);
-        List<PublishedImage> synced = adapter.syncImages(store, pp, List.of(img));
+        // Act
+        adapter.updateProduct(store, publishedProduct, product);
+        adapter.pauseProduct(store, publishedProduct);
+        List<PublishedImage> syncedImages = adapter.syncImages(store, publishedProduct, List.of(productImage));
 
+        // Assert
         mockServer.verify();
-        assertThat(synced).hasSize(1);
-        assertThat(synced.get(0).getExternalImageId()).isEqualTo("555");
+        assertThat(syncedImages).hasSize(1);
+        assertThat(syncedImages.get(0).getExternalImageId()).isEqualTo("555");
     }
 }

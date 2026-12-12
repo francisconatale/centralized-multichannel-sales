@@ -9,6 +9,7 @@ import com.hub.multicanal.model.channels.PublishedProduct;
 import com.hub.multicanal.repository.ConnectedStoreRepository;
 import com.hub.multicanal.repository.ProductRepository;
 import com.hub.multicanal.repository.PublishedProductRepository;
+import com.hub.multicanal.repository.PublishedVariantRepository;
 import com.hub.multicanal.repository.VariantRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,9 +41,12 @@ class CatalogPublishServiceTest {
     private ConnectedStoreRepository connectedStoreRepository;
     @Autowired
     private PublishedProductRepository publishedProductRepository;
+    @Autowired
+    private PublishedVariantRepository publishedVariantRepository;
 
     @Test
-    void shouldPersistCreatedPublishedProductsForMercadoLibreAndTiendanube() {
+    void shouldPersistCreatedPublishedProducts_whenPublishingToMercadoLibreAndTiendanube() {
+        // Arrange
         Product product = productRepository.save(Product.create("Remera Básica"));
         variantRepository.save(Variant.create(product, "REM-S", new BigDecimal("15000")));
         variantRepository.save(Variant.create(product, "REM-XXL", new BigDecimal("18000")));
@@ -71,11 +75,14 @@ class CatalogPublishServiceTest {
                 variantRepository,
                 connectedStoreRepository,
                 publishedProductRepository,
+                publishedVariantRepository,
                 List.of(new TiendanubeAdapter(tiendanubeBuilder), new MercadoLibreAdapter(mercadoLibreBuilder)));
 
+        // Act
         List<PublishedProduct> tiendanubePublished = service.publishProductToStore(product.getId(), tiendanubeStore.getId(), "");
         List<PublishedProduct> mercadoLibrePublished = service.publishProductToStore(product.getId(), mercadoLibreStore.getId(), "MLA31447");
 
+        // Assert
         tiendanubeServer.verify();
         mercadoLibreServer.verify();
 

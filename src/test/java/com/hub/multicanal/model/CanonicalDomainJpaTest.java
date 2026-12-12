@@ -31,7 +31,8 @@ class CanonicalDomainJpaTest {
     private WarehouseStockRepository warehouseStockRepository;
 
     @Test
-    void shouldPersistProductVariantAndStockWithJsonbAttributes() {
+    void shouldPersistProductVariantAndStockWithJsonbAttributes_whenValidDataIsSaved() {
+        // Arrange
         Product product = productRepository.save(
                 new Product("Remera Básica", "Algodón peinado", "HubBrand", Map.of("gender", "Hombre"))
         );
@@ -41,9 +42,11 @@ class CanonicalDomainJpaTest {
         Warehouse warehouse = warehouseRepository.save(new Warehouse("Principal", true));
         WarehouseStock stock = warehouseStockRepository.save(new WarehouseStock(variant, warehouse, 10));
 
+        // Act
         stock.adjustQuantity(-2);
         warehouseStockRepository.saveAndFlush(stock);
 
+        // Assert
         assertThat(variantRepository.findBySku("REM-NEG-M")).isPresent();
         assertThat(warehouseStockRepository.findByVariantIdAndWarehouseId(variant.getId(), warehouse.getId()))
                 .get()
@@ -52,19 +55,23 @@ class CanonicalDomainJpaTest {
     }
 
     @Test
-    void shouldRejectDuplicateSku() {
+    void shouldThrowDataIntegrityViolation_whenSavingVariantWithDuplicateSku() {
+        // Arrange
         Product product = productRepository.save(Product.create("Taza"));
         variantRepository.saveAndFlush(Variant.create(product, "TAZA-01", new BigDecimal("5000.00")));
-
         Variant duplicate = Variant.create(product, "TAZA-01", new BigDecimal("6000.00"));
+
+        // Act & Assert
         assertThatThrownBy(() -> variantRepository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
-    void shouldEnforceDomainInvariants() {
+    void shouldThrowIllegalArgumentException_whenVariantPriceIsNegativeOrPromotionalPriceExceedsBasePrice() {
+        // Arrange
         Product product = Product.create("Gorra");
 
+        // Act & Assert
         assertThatThrownBy(() -> Variant.create(product, "GOR-01", new BigDecimal("-10")))
                 .isInstanceOf(IllegalArgumentException.class);
 

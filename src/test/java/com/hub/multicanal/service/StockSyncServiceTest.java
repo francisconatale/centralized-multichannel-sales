@@ -1,6 +1,7 @@
 package com.hub.multicanal.service;
 
 import com.hub.multicanal.adapter.ChannelAdapter;
+import com.hub.multicanal.adapter.PublishResult;
 import com.hub.multicanal.model.canonical.Product;
 import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
@@ -41,7 +42,8 @@ class StockSyncServiceTest {
     private jakarta.persistence.EntityManager entityManager;
 
     @Test
-    void shouldAdjustStockAndSyncOnlyWritableWarehouses() {
+    void shouldAdjustStockAndSyncOnlyWritableWarehouses_whenBothWritableAndReadOnlyWarehousesExist() {
+        // Arrange
         Product product = productRepository.save(Product.create("Remera"));
         Variant variant = variantRepository.save(Variant.create(product, "REM-1", new BigDecimal("1000")));
         Warehouse warehouse = warehouseRepository.save(new Warehouse("Principal", true));
@@ -67,7 +69,7 @@ class StockSyncServiceTest {
             @Override
             public Channel supports() { return Channel.TIENDANUBE; }
             @Override
-            public List<PublishedProduct> publishProduct(ConnectedStore store, Product prod, List<Variant> variants, String categoryId) {
+            public List<PublishResult> publishProduct(ConnectedStore store, Product prod, List<Variant> variants, String categoryId) {
                 return List.of();
             }
             @Override
@@ -91,8 +93,10 @@ class StockSyncServiceTest {
                 publishedVariantRepository,
                 List.of(tiendanubeSpy));
 
+        // Act
         service.adjustAndSyncStock(variant.getId(), warehouse.getId(), -3);
 
+        // Assert
         assertThat(syncedChannels).containsExactly(Channel.TIENDANUBE);
         assertThat(warehouseStockRepository.findByVariantIdAndWarehouseId(variant.getId(), warehouse.getId()))
                 .get()

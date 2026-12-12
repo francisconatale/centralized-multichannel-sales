@@ -44,7 +44,7 @@ public class MercadoLibreAdapter implements ChannelAdapter {
     }
 
     @Override
-    public List<PublishedProduct> publishProduct(
+    public List<PublishResult> publishProduct(
             ConnectedStore store,
             Product product,
             List<Variant> variants,
@@ -55,13 +55,14 @@ public class MercadoLibreAdapter implements ChannelAdapter {
         Map<BigDecimal, List<Variant>> byPrice = variants.stream()
                 .collect(Collectors.groupingBy(Variant::getPrice, LinkedHashMap::new, Collectors.toList()));
 
-        List<PublishedProduct> published = new ArrayList<>();
+        List<PublishResult> results = new ArrayList<>();
         for (Map.Entry<BigDecimal, List<Variant>> entry : byPrice.entrySet()) {
+            List<Variant> groupVariants = entry.getValue();
             CreateItemRequest request = new CreateItemRequest(
                     product.getTitle(),
                     categoryId,
                     entry.getKey(),
-                    entry.getValue().stream()
+                    groupVariants.stream()
                             .map(variant -> new CreateItemRequest.VariationPayload(entry.getKey(), variant.getSku()))
                             .toList());
 
@@ -74,9 +75,23 @@ public class MercadoLibreAdapter implements ChannelAdapter {
                     .body(ItemResponse.class);
 
             String userProductId = response.userProductId() != null ? response.userProductId() : "";
-            published.add(PublishedProduct.mercadolibre(store, product, response.id(), categoryId, userProductId));
+            PublishedProduct publishedProduct = PublishedProduct.mercadolibre(
+                    store, product, response.id(), categoryId, userProductId);
+
+            List<PublishedVariant> publishedVariants = new ArrayList<>();
+            List<ItemResponse.VariationResponse> remoteVariations =
+                    response.variations() != null ? response.variations() : List.of();
+            for (int i = 0; i < groupVariants.size(); i++) {
+                Variant local = groupVariants.get(i);
+                String externalVariantId = i < remoteVariations.size()
+                        ? String.valueOf(remoteVariations.get(i).id())
+                        : null;
+                publishedVariants.add(PublishedVariant.linked(
+                        publishedProduct, local, externalVariantId, local.getSku()));
+            }
+            results.add(new PublishResult(publishedProduct, publishedVariants));
         }
-        return published;
+        return results;
     }
 
     @Override

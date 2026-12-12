@@ -41,7 +41,7 @@ public class TiendanubeAdapter implements ChannelAdapter {
     }
 
     @Override
-    public List<PublishedProduct> publishProduct(
+    public List<PublishResult> publishProduct(
             ConnectedStore store,
             Product product,
             List<Variant> variants,
@@ -66,7 +66,19 @@ public class TiendanubeAdapter implements ChannelAdapter {
                 .retrieve()
                 .body(ProductResponse.class);
 
-        return List.of(PublishedProduct.tiendanube(store, product, String.valueOf(response.id())));
+        PublishedProduct publishedProduct = PublishedProduct.tiendanube(store, product, String.valueOf(response.id()));
+        List<PublishedVariant> publishedVariants = new ArrayList<>();
+        List<ProductResponse.VariantResponse> remoteVariants = response.variants() != null ? response.variants() : List.of();
+        for (int i = 0; i < variants.size() && i < remoteVariants.size(); i++) {
+            Variant local = variants.get(i);
+            ProductResponse.VariantResponse remote = remoteVariants.get(i);
+            publishedVariants.add(PublishedVariant.linked(
+                    publishedProduct,
+                    local,
+                    String.valueOf(remote.id()),
+                    local.getSku()));
+        }
+        return List.of(new PublishResult(publishedProduct, publishedVariants));
     }
 
     @Override

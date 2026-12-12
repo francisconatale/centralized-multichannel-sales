@@ -25,7 +25,7 @@ public final class NoOpChannelAdapter implements ChannelAdapter {
     }
 
     @Override
-    public List<PublishedProduct> publishProduct(
+    public List<PublishResult> publishProduct(
             ConnectedStore store,
             Product product,
             List<Variant> variants,

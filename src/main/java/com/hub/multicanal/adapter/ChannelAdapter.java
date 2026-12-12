@@ -16,7 +16,7 @@ public interface ChannelAdapter {
 
     Channel supports();
 
-    List<PublishedProduct> publishProduct(
+    List<PublishResult> publishProduct(
             ConnectedStore store,
             Product product,
             List<Variant> variants,
