@@ -95,4 +95,40 @@ class CatalogPublishServiceTest {
                 .extracting(PublishedProduct::getExternalProductId)
                 .containsExactlyInAnyOrder("MLA111", "MLA222");
     }
+
+    @Test
+    void shouldUpdateProductAcrossAllActivePublishedStores() {
+        Product product = productRepository.save(Product.create("Remera Editada"));
+        ConnectedStore tiendanubeStore = connectedStoreRepository.save(ConnectedStore.tiendanube("12345", "tn-tok"));
+        ConnectedStore mercadoLibreStore = connectedStoreRepository.save(
+                ConnectedStore.mercadolibre("468424", "ml-tok", "ml-ref", Instant.now().plusSeconds(3600)));
+
+        publishedProductRepository.save(PublishedProduct.tiendanube(tiendanubeStore, product, "987654"));
+        publishedProductRepository.save(PublishedProduct.mercadolibre(mercadoLibreStore, product, "MLA111", "MLA31447", "UP111"));
+
+        RestClient.Builder tiendanubeBuilder = RestClient.builder();
+        MockRestServiceServer tiendanubeServer = MockRestServiceServer.bindTo(tiendanubeBuilder).build();
+        tiendanubeServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/987654"))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withSuccess());
+
+        RestClient.Builder mercadoLibreBuilder = RestClient.builder();
+        MockRestServiceServer mercadoLibreServer = MockRestServiceServer.bindTo(mercadoLibreBuilder).build();
+        mercadoLibreServer.expect(requestTo("https://api.mercadolibre.com/items/MLA111"))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withSuccess());
+
+        CatalogPublishService service = new CatalogPublishService(
+                productRepository,
+                variantRepository,
+                connectedStoreRepository,
+                publishedProductRepository,
+                publishedVariantRepository,
+                List.of(new TiendanubeAdapter(tiendanubeBuilder), new MercadoLibreAdapter(mercadoLibreBuilder)));
+
+        service.updateProductAcrossStores(product.getId());
+
+        tiendanubeServer.verify();
+        mercadoLibreServer.verify();
+    }
 }

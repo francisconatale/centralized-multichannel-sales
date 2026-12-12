@@ -7,5 +7,6 @@ import java.util.List;
 import java.util.UUID;
 
 public interface PublishedProductRepository extends JpaRepository<PublishedProduct, UUID> {
+    List<PublishedProduct> findByProductId(UUID productId);
     List<PublishedProduct> findByProductIdAndConnectedStoreId(UUID productId, UUID connectedStoreId);
 }

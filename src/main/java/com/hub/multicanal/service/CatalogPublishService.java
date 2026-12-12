@@ -70,4 +70,17 @@ public class CatalogPublishService {
         }
         return savedProducts;
     }
+
+    @Transactional(readOnly = true)
+    public void updateProductAcrossStores(UUID productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+
+        List<PublishedProduct> activePublications = publishedProductRepository.findByProductId(productId);
+        for (PublishedProduct publishedProduct : activePublications) {
+            ConnectedStore store = publishedProduct.getConnectedStore();
+            ChannelAdapter adapter = adapters.getOrDefault(store.getChannel(), NoOpChannelAdapter.INSTANCE);
+            adapter.updateProduct(store, publishedProduct, product);
+        }
+    }
 }
