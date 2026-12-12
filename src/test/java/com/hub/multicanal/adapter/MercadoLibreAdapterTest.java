@@ -1,6 +1,7 @@
 package com.hub.multicanal.adapter;
 
 import com.hub.multicanal.model.canonical.Product;
+import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
 import com.hub.multicanal.model.canonical.Warehouse;
 import com.hub.multicanal.model.channels.*;
@@ -112,5 +113,35 @@ class MercadoLibreAdapterTest {
         assertThat(result).hasSize(2);
         assertThat(result).extracting(PublishedProduct::getExternalProductId)
                 .containsExactly("MLA111", "MLA222");
+    }
+
+    @Test
+    void shouldUpdatePauseAndSyncImagesInMercadoLibre() {
+        ConnectedStore store = ConnectedStore.mercadolibre("468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
+        Product product = Product.create("Remera Editada");
+        PublishedProduct pp = PublishedProduct.mercadolibre(store, product, "MLA111", "MLA31447", "UP111");
+        ProductImage img = new ProductImage(product, null, "https://cdn.hub.com/img1.jpg", 1, "Remera");
+
+        mockServer.expect(requestTo("https://api.mercadolibre.com/items/MLA111"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.title").value("Remera Editada"))
+                .andRespond(withSuccess());
+
+        mockServer.expect(requestTo("https://api.mercadolibre.com/items/MLA111"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.status").value("paused"))
+                .andRespond(withSuccess());
+
+        mockServer.expect(requestTo("https://api.mercadolibre.com/items/MLA111"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.pictures[0].source").value("https://cdn.hub.com/img1.jpg"))
+                .andRespond(withSuccess());
+
+        adapter.updateProduct(store, pp, product);
+        adapter.pauseProduct(store, pp);
+        List<PublishedImage> synced = adapter.syncImages(store, pp, List.of(img));
+
+        mockServer.verify();
+        assertThat(synced).hasSize(1);
     }
 }

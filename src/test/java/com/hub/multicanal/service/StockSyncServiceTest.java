@@ -2,6 +2,7 @@ package com.hub.multicanal.service;
 
 import com.hub.multicanal.adapter.ChannelAdapter;
 import com.hub.multicanal.model.canonical.Product;
+import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
 import com.hub.multicanal.model.canonical.Warehouse;
 import com.hub.multicanal.model.canonical.WarehouseStock;
@@ -67,6 +68,14 @@ class StockSyncServiceTest {
             public Channel supports() { return Channel.TIENDANUBE; }
             @Override
             public List<PublishedProduct> publishProduct(ConnectedStore s, Product p, List<Variant> v, String cat) {
+                return List.of();
+            }
+            @Override
+            public void updateProduct(ConnectedStore s, PublishedProduct pp, Product p) {}
+            @Override
+            public void pauseProduct(ConnectedStore s, PublishedProduct pp) {}
+            @Override
+            public List<PublishedImage> syncImages(ConnectedStore s, PublishedProduct pp, List<ProductImage> imgs) {
                 return List.of();
             }
             @Override

@@ -1,10 +1,12 @@
 package com.hub.multicanal.adapter;
 
 import com.hub.multicanal.model.canonical.Product;
+import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
 import com.hub.multicanal.model.channels.Channel;
 import com.hub.multicanal.model.channels.ConnectedStore;
 import com.hub.multicanal.model.channels.ConnectedWarehouse;
+import com.hub.multicanal.model.channels.PublishedImage;
 import com.hub.multicanal.model.channels.PublishedProduct;
 import com.hub.multicanal.model.channels.PublishedVariant;
 import org.springframework.http.MediaType;
@@ -73,6 +75,50 @@ public class MercadoLibreAdapter implements ChannelAdapter {
             published.add(PublishedProduct.mercadolibre(store, product, externalId, categoryId, userProductId));
         }
         return published;
+    }
+
+    @Override
+    public void updateProduct(ConnectedStore store, PublishedProduct publishedProduct, Product product) {
+        restClient.put()
+                .uri("/items/{itemId}", publishedProduct.getExternalProductId())
+                .header("Authorization", "Bearer " + store.getAccessToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("title", product.getTitle()))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    @Override
+    public void pauseProduct(ConnectedStore store, PublishedProduct publishedProduct) {
+        restClient.put()
+                .uri("/items/{itemId}", publishedProduct.getExternalProductId())
+                .header("Authorization", "Bearer " + store.getAccessToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("status", "paused"))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    @Override
+    public List<PublishedImage> syncImages(
+            ConnectedStore store,
+            PublishedProduct publishedProduct,
+            List<ProductImage> images) {
+        List<Map<String, String>> pictures = images.stream()
+                .map(img -> Map.of("source", img.getUrl()))
+                .toList();
+
+        restClient.put()
+                .uri("/items/{itemId}", publishedProduct.getExternalProductId())
+                .header("Authorization", "Bearer " + store.getAccessToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("pictures", pictures))
+                .retrieve()
+                .toBodilessEntity();
+
+        return images.stream()
+                .map(img -> new PublishedImage(store, img, img.getUrl()))
+                .toList();
     }
 
     @Override

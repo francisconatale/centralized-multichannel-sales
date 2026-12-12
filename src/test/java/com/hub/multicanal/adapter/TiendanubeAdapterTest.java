@@ -1,6 +1,7 @@
 package com.hub.multicanal.adapter;
 
 import com.hub.multicanal.model.canonical.Product;
+import com.hub.multicanal.model.canonical.ProductImage;
 import com.hub.multicanal.model.canonical.Variant;
 import com.hub.multicanal.model.canonical.Warehouse;
 import com.hub.multicanal.model.channels.*;
@@ -88,5 +89,36 @@ class TiendanubeAdapterTest {
         mockServer.verify();
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getExternalProductId()).isEqualTo("987654");
+    }
+
+    @Test
+    void shouldUpdatePauseAndSyncImagesInTiendanube() {
+        ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
+        Product product = Product.create("Remera Editada");
+        PublishedProduct pp = PublishedProduct.tiendanube(store, product, "987654");
+        ProductImage img = new ProductImage(product, null, "https://cdn.hub.com/img1.jpg", 1, "Remera");
+
+        mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/987654"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.name.es").value("Remera Editada"))
+                .andRespond(withSuccess());
+
+        mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/987654"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(jsonPath("$.published").value(false))
+                .andRespond(withSuccess());
+
+        mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products/987654/images"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.src").value("https://cdn.hub.com/img1.jpg"))
+                .andRespond(withSuccess("{\"id\": 555}", MediaType.APPLICATION_JSON));
+
+        adapter.updateProduct(store, pp, product);
+        adapter.pauseProduct(store, pp);
+        List<PublishedImage> synced = adapter.syncImages(store, pp, List.of(img));
+
+        mockServer.verify();
+        assertThat(synced).hasSize(1);
+        assertThat(synced.get(0).getExternalImageId()).isEqualTo("555");
     }
 }
