@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -67,7 +68,8 @@ public class PublishedVariant {
         if (syncStatus == null) {
             throw new IllegalArgumentException("SyncStatus is required");
         }
-        if (!publishedProduct.getProduct().getId().equals(variant.getProduct().getId())) {
+        if (publishedProduct.getProduct() != variant.getProduct()
+                && !Objects.equals(publishedProduct.getProduct().getId(), variant.getProduct().getId())) {
             throw new IllegalArgumentException("PublishedProduct and Variant must belong to the same product");
         }
         if (priceOverride != null && priceOverride.compareTo(BigDecimal.ZERO) < 0) {

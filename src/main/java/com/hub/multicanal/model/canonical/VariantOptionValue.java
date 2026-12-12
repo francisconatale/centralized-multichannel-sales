@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -44,7 +45,8 @@ public class VariantOptionValue {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException("Option value is required");
         }
-        if (!variant.getProduct().getId().equals(productOption.getProduct().getId())) {
+        if (variant.getProduct() != productOption.getProduct()
+                && !Objects.equals(variant.getProduct().getId(), productOption.getProduct().getId())) {
             throw new IllegalArgumentException("Variant and ProductOption must belong to the same product");
         }
         this.product = variant.getProduct();

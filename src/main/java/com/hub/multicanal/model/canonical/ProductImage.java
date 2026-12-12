@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -49,7 +50,9 @@ public class ProductImage {
         if (position == null || position <= 0) {
             throw new IllegalArgumentException("Image position must be positive");
         }
-        if (variant != null && !variant.getProduct().getId().equals(product.getId())) {
+        if (variant != null
+                && variant.getProduct() != product
+                && !Objects.equals(variant.getProduct().getId(), product.getId())) {
             throw new IllegalArgumentException("Variant must belong to the same product");
         }
         this.product = product;
