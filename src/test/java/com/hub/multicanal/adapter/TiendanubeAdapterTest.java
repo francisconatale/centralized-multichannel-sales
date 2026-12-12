@@ -12,7 +12,9 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -67,5 +69,24 @@ class TiendanubeAdapterTest {
 
         adapter.updateStock(store, cwh, pp, pv, 10);
         mockServer.verify();
+    }
+
+    @Test
+    void shouldPublishSingleProductEvenWhenVariantsHaveDifferentPrices() {
+        ConnectedStore store = ConnectedStore.tiendanube("12345", "tn-token");
+        Product product = Product.create("Remera");
+        Variant v1 = Variant.create(product, "REM-S", new BigDecimal("15000"));
+        Variant v2 = Variant.create(product, "REM-XXL", new BigDecimal("18000"));
+
+        mockServer.expect(requestTo("https://api.tiendanube.com/2025-03/12345/products"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.variants.length()").value(2))
+                .andRespond(withSuccess("{\"id\": 987654}", MediaType.APPLICATION_JSON));
+
+        List<PublishedProduct> result = adapter.publishProduct(store, product, List.of(v1, v2), "");
+
+        mockServer.verify();
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getExternalProductId()).isEqualTo("987654");
     }
 }

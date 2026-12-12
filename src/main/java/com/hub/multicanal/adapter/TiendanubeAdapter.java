@@ -1,5 +1,7 @@
 package com.hub.multicanal.adapter;
 
+import com.hub.multicanal.model.canonical.Product;
+import com.hub.multicanal.model.canonical.Variant;
 import com.hub.multicanal.model.channels.Channel;
 import com.hub.multicanal.model.channels.ConnectedStore;
 import com.hub.multicanal.model.channels.ConnectedWarehouse;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -25,6 +28,35 @@ public class TiendanubeAdapter implements ChannelAdapter {
     @Override
     public Channel supports() {
         return Channel.TIENDANUBE;
+    }
+
+    @Override
+    public List<PublishedProduct> publishProduct(
+            ConnectedStore store,
+            Product product,
+            List<Variant> variants,
+            String categoryId) {
+        if (variants == null || variants.isEmpty()) {
+            throw new IllegalArgumentException("At least one variant is required");
+        }
+        Map<String, Object> body = Map.of(
+                "name", Map.of("es", product.getTitle()),
+                "variants", variants.stream()
+                        .map(v -> Map.of("sku", v.getSku(), "price", v.getPrice().toPlainString()))
+                        .toList()
+        );
+
+        Map<?, ?> response = restClient.post()
+                .uri("/{storeId}/products", store.getExternalUserId())
+                .header("Authorization", "Bearer " + store.getAccessToken())
+                .header("User-Agent", "HubMulticanal/1.0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+
+        String externalProductId = String.valueOf(response.get("id"));
+        return List.of(PublishedProduct.tiendanube(store, product, externalProductId));
     }
 
     @Override

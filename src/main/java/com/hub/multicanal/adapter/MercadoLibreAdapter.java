@@ -1,5 +1,7 @@
 package com.hub.multicanal.adapter;
 
+import com.hub.multicanal.model.canonical.Product;
+import com.hub.multicanal.model.canonical.Variant;
 import com.hub.multicanal.model.channels.Channel;
 import com.hub.multicanal.model.channels.ConnectedStore;
 import com.hub.multicanal.model.channels.ConnectedWarehouse;
@@ -9,7 +11,12 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Component
 public class MercadoLibreAdapter implements ChannelAdapter {
@@ -26,6 +33,46 @@ public class MercadoLibreAdapter implements ChannelAdapter {
     @Override
     public Channel supports() {
         return Channel.MERCADOLIBRE;
+    }
+
+    @Override
+    public List<PublishedProduct> publishProduct(
+            ConnectedStore store,
+            Product product,
+            List<Variant> variants,
+            String categoryId) {
+        if (variants == null || variants.isEmpty()) {
+            throw new IllegalArgumentException("At least one variant is required");
+        }
+        Map<BigDecimal, List<Variant>> byPrice = variants.stream()
+                .collect(Collectors.groupingBy(Variant::getPrice, LinkedHashMap::new, Collectors.toList()));
+
+        List<PublishedProduct> published = new ArrayList<>();
+        for (Map.Entry<BigDecimal, List<Variant>> entry : byPrice.entrySet()) {
+            Map<String, Object> body = Map.of(
+                    "title", product.getTitle(),
+                    "category_id", categoryId,
+                    "price", entry.getKey(),
+                    "variations", entry.getValue().stream()
+                            .map(v -> Map.of("price", entry.getKey(), "seller_custom_field", v.getSku()))
+                            .toList()
+            );
+
+            Map<?, ?> response = restClient.post()
+                    .uri("/items")
+                    .header("Authorization", "Bearer " + store.getAccessToken())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
+
+            String externalId = String.valueOf(response.get("id"));
+            String userProductId = response.get("user_product_id") != null
+                    ? String.valueOf(response.get("user_product_id"))
+                    : "";
+            published.add(PublishedProduct.mercadolibre(store, product, externalId, categoryId, userProductId));
+        }
+        return published;
     }
 
     @Override

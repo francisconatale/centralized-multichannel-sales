@@ -7,12 +7,15 @@ import com.hub.multicanal.model.channels.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -81,5 +84,33 @@ class MercadoLibreAdapterTest {
 
         assertThatThrownBy(() -> adapter.updateStock(store, cwh, pp, pv, 5))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void shouldSplitIntoMultiplePublishedProductsWhenVariantsHaveDifferentPrices() {
+        ConnectedStore store = ConnectedStore.mercadolibre("468424", "ml-token", "ml-refresh", Instant.now().plusSeconds(3600));
+        Product product = Product.create("Remera");
+        Variant vS = Variant.create(product, "REM-S", new BigDecimal("15000"));
+        Variant vM = Variant.create(product, "REM-M", new BigDecimal("15000"));
+        Variant vXXL = Variant.create(product, "REM-XXL", new BigDecimal("18000"));
+
+        mockServer.expect(requestTo("https://api.mercadolibre.com/items"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.price").value(15000))
+                .andExpect(jsonPath("$.variations.length()").value(2))
+                .andRespond(withSuccess("{\"id\": \"MLA111\", \"user_product_id\": \"UP111\"}", MediaType.APPLICATION_JSON));
+
+        mockServer.expect(requestTo("https://api.mercadolibre.com/items"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.price").value(18000))
+                .andExpect(jsonPath("$.variations.length()").value(1))
+                .andRespond(withSuccess("{\"id\": \"MLA222\", \"user_product_id\": \"UP222\"}", MediaType.APPLICATION_JSON));
+
+        List<PublishedProduct> result = adapter.publishProduct(store, product, List.of(vS, vM, vXXL), "MLA31447");
+
+        mockServer.verify();
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(PublishedProduct::getExternalProductId)
+                .containsExactly("MLA111", "MLA222");
     }
 }

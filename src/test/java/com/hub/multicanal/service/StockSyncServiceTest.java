@@ -66,6 +66,10 @@ class StockSyncServiceTest {
             @Override
             public Channel supports() { return Channel.TIENDANUBE; }
             @Override
+            public List<PublishedProduct> publishProduct(ConnectedStore s, Product p, List<Variant> v, String cat) {
+                return List.of();
+            }
+            @Override
             public void updateStock(ConnectedStore s, ConnectedWarehouse w, PublishedProduct pp, PublishedVariant pv, int qty) {
                 syncedChannels.add(s.getChannel());
                 assertThat(qty).isEqualTo(7);
