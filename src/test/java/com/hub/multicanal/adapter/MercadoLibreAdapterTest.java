@@ -106,17 +106,60 @@ class MercadoLibreAdapterTest {
         Variant mediumVariant = Variant.create(product, "REM-M", new BigDecimal("15000"));
         Variant extraLargeVariant = Variant.create(product, "REM-XXL", new BigDecimal("18000"));
 
+        String itemResponseOne = """
+                {
+                  "id": "MLA111",
+                  "site_id": "MLA",
+                  "title": "Remera",
+                  "seller_id": 468424,
+                  "category_id": "MLA31447",
+                  "user_product_id": "UP111",
+                  "price": 15000,
+                  "currency_id": "ARS",
+                  "available_quantity": 10,
+                  "buying_mode": "buy_it_now",
+                  "listing_type_id": "gold_special",
+                  "permalink": "https://articulo.mercadolibre.com.ar/MLA-111-remera-_JM",
+                  "status": "active",
+                  "variations": [
+                    {"id": 1001, "price": 15000, "available_quantity": 5},
+                    {"id": 1002, "price": 15000, "available_quantity": 5}
+                  ]
+                }
+                """;
+
+        String itemResponseTwo = """
+                {
+                  "id": "MLA222",
+                  "site_id": "MLA",
+                  "title": "Remera",
+                  "seller_id": 468424,
+                  "category_id": "MLA31447",
+                  "user_product_id": "UP222",
+                  "price": 18000,
+                  "currency_id": "ARS",
+                  "available_quantity": 3,
+                  "buying_mode": "buy_it_now",
+                  "listing_type_id": "gold_special",
+                  "permalink": "https://articulo.mercadolibre.com.ar/MLA-222-remera-_JM",
+                  "status": "active",
+                  "variations": [
+                    {"id": 2001, "price": 18000, "available_quantity": 3}
+                  ]
+                }
+                """;
+
         mockServer.expect(requestTo("https://api.mercadolibre.com/items"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.price").value(15000))
                 .andExpect(jsonPath("$.variations.length()").value(2))
-                .andRespond(withSuccess("{\"id\": \"MLA111\", \"user_product_id\": \"UP111\", \"variations\": [{\"id\": 1001}, {\"id\": 1002}]}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(itemResponseOne, MediaType.APPLICATION_JSON));
 
         mockServer.expect(requestTo("https://api.mercadolibre.com/items"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.price").value(18000))
                 .andExpect(jsonPath("$.variations.length()").value(1))
-                .andRespond(withSuccess("{\"id\": \"MLA222\", \"user_product_id\": \"UP222\", \"variations\": [{\"id\": 2001}]}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(itemResponseTwo, MediaType.APPLICATION_JSON));
 
         // Act
         List<PublishResult> publishResults = adapter.publishProduct(
