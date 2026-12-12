@@ -52,15 +52,25 @@ public class StockSyncService {
         List<ConnectedWarehouse> writableWarehouses =
                 connectedWarehouseRepository.findByWarehouseIdAndIsReadOnlyFalse(warehouseId);
 
-        for (ConnectedWarehouse cw : writableWarehouses) {
+        for (ConnectedWarehouse connectedWarehouse : writableWarehouses) {
             publishedVariantRepository.findByVariantIdAndPublishedProductConnectedStoreId(
-                    variantId, cw.getConnectedStore().getId())
-                    .ifPresent(pv -> syncToChannel(cw, pv, stock.getQuantity()));
+                    variantId, connectedWarehouse.getConnectedStore().getId())
+                    .ifPresent(publishedVariant -> syncToChannel(connectedWarehouse, publishedVariant, stock.getQuantity()));
         }
     }
 
-    private void syncToChannel(ConnectedWarehouse cw, PublishedVariant pv, int quantity) {
-        ChannelAdapter adapter = adapters.getOrDefault(cw.getConnectedStore().getChannel(), NoOpChannelAdapter.INSTANCE);
-        adapter.updateStock(cw.getConnectedStore(), cw, pv.getPublishedProduct(), pv, quantity);
+    private void syncToChannel(
+            ConnectedWarehouse connectedWarehouse,
+            PublishedVariant publishedVariant,
+            int quantity) {
+        ChannelAdapter adapter = adapters.getOrDefault(
+                connectedWarehouse.getConnectedStore().getChannel(),
+                NoOpChannelAdapter.INSTANCE);
+        adapter.updateStock(
+                connectedWarehouse.getConnectedStore(),
+                connectedWarehouse,
+                publishedVariant.getPublishedProduct(),
+                publishedVariant,
+                quantity);
     }
 }

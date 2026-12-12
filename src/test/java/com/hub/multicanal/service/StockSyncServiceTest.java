@@ -47,41 +47,41 @@ class StockSyncServiceTest {
         Warehouse warehouse = warehouseRepository.save(new Warehouse("Principal", true));
         warehouseStockRepository.save(new WarehouseStock(variant, warehouse, 10));
 
-        ConnectedStore tnStore = connectedStoreRepository.save(ConnectedStore.tiendanube("111", "tok"));
-        ConnectedStore mlStore = connectedStoreRepository.save(ConnectedStore.mercadolibre("222", "tok", "ref", null));
+        ConnectedStore tiendanubeStore = connectedStoreRepository.save(ConnectedStore.tiendanube("111", "tok"));
+        ConnectedStore mercadoLibreStore = connectedStoreRepository.save(ConnectedStore.mercadolibre("222", "tok", "ref", null));
 
-        connectedWarehouseRepository.save(ConnectedWarehouse.tiendanube(tnStore, warehouse, "loc-1"));
-        connectedWarehouseRepository.save(ConnectedWarehouse.mercadolibre(mlStore, warehouse, "full-1", WarehouseType.MELI_FACILITY, true, 0L));
+        connectedWarehouseRepository.save(ConnectedWarehouse.tiendanube(tiendanubeStore, warehouse, "loc-1"));
+        connectedWarehouseRepository.save(ConnectedWarehouse.mercadolibre(mercadoLibreStore, warehouse, "full-1", WarehouseType.MELI_FACILITY, true, 0L));
 
-        PublishedProduct ppTn = PublishedProduct.tiendanube(tnStore, product, "999");
-        PublishedProduct ppMl = PublishedProduct.mercadolibre(mlStore, product, "MLA1", "MLA1", "UP1");
-        entityManager.persist(ppTn);
-        entityManager.persist(ppMl);
+        PublishedProduct tiendanubeProduct = PublishedProduct.tiendanube(tiendanubeStore, product, "999");
+        PublishedProduct mercadoLibreProduct = PublishedProduct.mercadolibre(mercadoLibreStore, product, "MLA1", "MLA1", "UP1");
+        entityManager.persist(tiendanubeProduct);
+        entityManager.persist(mercadoLibreProduct);
 
-        publishedVariantRepository.save(PublishedVariant.linked(ppTn, variant, "888", "REM-1"));
-        publishedVariantRepository.save(PublishedVariant.linked(ppMl, variant, "777", "REM-1"));
+        publishedVariantRepository.save(PublishedVariant.linked(tiendanubeProduct, variant, "888", "REM-1"));
+        publishedVariantRepository.save(PublishedVariant.linked(mercadoLibreProduct, variant, "777", "REM-1"));
         entityManager.flush();
 
         List<Channel> syncedChannels = new ArrayList<>();
-        ChannelAdapter tnSpy = new ChannelAdapter() {
+        ChannelAdapter tiendanubeSpy = new ChannelAdapter() {
             @Override
             public Channel supports() { return Channel.TIENDANUBE; }
             @Override
-            public List<PublishedProduct> publishProduct(ConnectedStore s, Product p, List<Variant> v, String cat) {
+            public List<PublishedProduct> publishProduct(ConnectedStore store, Product prod, List<Variant> variants, String categoryId) {
                 return List.of();
             }
             @Override
-            public void updateProduct(ConnectedStore s, PublishedProduct pp, Product p) {}
+            public void updateProduct(ConnectedStore store, PublishedProduct publishedProduct, Product prod) {}
             @Override
-            public void pauseProduct(ConnectedStore s, PublishedProduct pp) {}
+            public void pauseProduct(ConnectedStore store, PublishedProduct publishedProduct) {}
             @Override
-            public List<PublishedImage> syncImages(ConnectedStore s, PublishedProduct pp, List<ProductImage> imgs) {
+            public List<PublishedImage> syncImages(ConnectedStore store, PublishedProduct publishedProduct, List<ProductImage> images) {
                 return List.of();
             }
             @Override
-            public void updateStock(ConnectedStore s, ConnectedWarehouse w, PublishedProduct pp, PublishedVariant pv, int qty) {
-                syncedChannels.add(s.getChannel());
-                assertThat(qty).isEqualTo(7);
+            public void updateStock(ConnectedStore store, ConnectedWarehouse connectedWarehouse, PublishedProduct publishedProduct, PublishedVariant publishedVariant, int quantity) {
+                syncedChannels.add(store.getChannel());
+                assertThat(quantity).isEqualTo(7);
             }
         };
 
@@ -89,7 +89,7 @@ class StockSyncServiceTest {
                 warehouseStockRepository,
                 connectedWarehouseRepository,
                 publishedVariantRepository,
-                List.of(tnSpy));
+                List.of(tiendanubeSpy));
 
         service.adjustAndSyncStock(variant.getId(), warehouse.getId(), -3);
 
