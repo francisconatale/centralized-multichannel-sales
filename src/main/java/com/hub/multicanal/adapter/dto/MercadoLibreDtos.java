@@ -24,6 +24,7 @@ public final class MercadoLibreDtos {
     public record ItemResponse(
             String id,
             @JsonProperty("user_product_id") String userProductId,
+            String permalink,
             List<VariationResponse> variations) {
         public record VariationResponse(Long id) {
         }
