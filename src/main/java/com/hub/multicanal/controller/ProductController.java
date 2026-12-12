@@ -2,9 +2,10 @@ package com.hub.multicanal.controller;
 
 import com.hub.multicanal.controller.dto.ProductDtos.CreateProductRequest;
 import com.hub.multicanal.controller.dto.ProductDtos.ProductResponse;
-import com.hub.multicanal.controller.dto.ProductDtos.PublishProductRequest;
+import com.hub.multicanal.controller.dto.ProductDtos.PublishProductsRequest;
 import com.hub.multicanal.controller.dto.ProductDtos.PublishedProductResponse;
 import com.hub.multicanal.service.CatalogPublishService;
+import com.hub.multicanal.service.CatalogPublishService.PublishTarget;
 import com.hub.multicanal.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,11 +40,12 @@ public class ProductController {
     @ResponseStatus(HttpStatus.CREATED)
     public List<PublishedProductResponse> publishProduct(
             @PathVariable UUID productId,
-            @Valid @RequestBody PublishProductRequest request) {
-        return catalogPublishService.publishProductToStore(
-                        productId,
-                        request.connectedStoreId(),
-                        request.categoryId())
+            @Valid @RequestBody PublishProductsRequest request) {
+        List<PublishTarget> targets = request.targets().stream()
+                .map(target -> new PublishTarget(target.connectedStoreId(), target.categoryId()))
+                .toList();
+
+        return catalogPublishService.publishProductToStores(productId, targets)
                 .stream()
                 .map(PublishedProductResponse::from)
                 .toList();

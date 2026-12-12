@@ -51,24 +51,38 @@ public class CatalogPublishService {
         }
     }
 
+    public record PublishTarget(UUID connectedStoreId, String categoryId) {
+        public PublishTarget {
+            categoryId = categoryId != null ? categoryId : "";
+        }
+    }
+
     @Transactional
-    public List<PublishedProduct> publishProductToStore(UUID productId, UUID connectedStoreId, String categoryId) {
+    public List<PublishedProduct> publishProductToStores(UUID productId, List<PublishTarget> targets) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found"));
-        ConnectedStore store = connectedStoreRepository.findById(connectedStoreId)
-                .orElseThrow(() -> new IllegalArgumentException("ConnectedStore not found"));
         List<Variant> variants = variantRepository.findByProductId(productId);
 
-        ChannelAdapter adapter = adapters.getOrDefault(store.getChannel(), NoOpChannelAdapter.INSTANCE);
-        List<PublishResult> results = adapter.publishProduct(store, product, variants, categoryId);
-
         List<PublishedProduct> savedProducts = new java.util.ArrayList<>();
-        for (PublishResult result : results) {
-            PublishedProduct saved = publishedProductRepository.save(result.publishedProduct());
-            publishedVariantRepository.saveAll(result.publishedVariants());
-            savedProducts.add(saved);
+        for (PublishTarget target : targets) {
+            connectedStoreRepository.findById(target.connectedStoreId())
+                    .filter(store -> adapters.containsKey(store.getChannel()))
+                    .ifPresent(store -> {
+                        ChannelAdapter adapter = adapters.getOrDefault(store.getChannel(), NoOpChannelAdapter.INSTANCE);
+                        List<PublishResult> results = adapter.publishProduct(store, product, variants, target.categoryId());
+                        for (PublishResult result : results) {
+                            PublishedProduct saved = publishedProductRepository.save(result.publishedProduct());
+                            publishedVariantRepository.saveAll(result.publishedVariants());
+                            savedProducts.add(saved);
+                        }
+                    });
         }
         return savedProducts;
+    }
+
+    @Transactional
+    public List<PublishedProduct> publishProductToStore(UUID productId, UUID connectedStoreId, String categoryId) {
+        return publishProductToStores(productId, List.of(new PublishTarget(connectedStoreId, categoryId)));
     }
 
     @Transactional(readOnly = true)

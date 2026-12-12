@@ -58,6 +58,10 @@ public final class ProductDtos {
         }
     }
 
+    public record PublishProductsRequest(
+            @NotEmpty(message = "At least one target store is required") List<@Valid PublishProductRequest> targets) {
+    }
+
     public record PublishProductRequest(
             @NotNull(message = "ConnectedStore ID is required") UUID connectedStoreId,
             @Size(max = 64) String categoryId) {
