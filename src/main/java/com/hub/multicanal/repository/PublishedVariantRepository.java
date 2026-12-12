@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface PublishedVariantRepository extends JpaRepository<PublishedVariant, UUID> {
     Optional<PublishedVariant> findByPublishedProductIdAndExternalVariantId(UUID publishedProductId, String externalVariantId);
+    Optional<PublishedVariant> findByVariantIdAndPublishedProductConnectedStoreId(UUID variantId, UUID connectedStoreId);
 }
