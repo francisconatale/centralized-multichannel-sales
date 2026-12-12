@@ -1,10 +1,10 @@
 package com.hub.multicanal.controller;
 
-import com.hub.multicanal.model.canonical.Product;
-import com.hub.multicanal.model.canonical.Variant;
-import com.hub.multicanal.repository.ProductRepository;
-import com.hub.multicanal.repository.VariantRepository;
+import com.hub.multicanal.controller.dto.ProductDtos.CreateProductRequest;
+import com.hub.multicanal.controller.dto.ProductDtos.ProductResponse;
+import com.hub.multicanal.controller.dto.ProductDtos.VariantResponse;
 import com.hub.multicanal.service.CatalogPublishService;
+import com.hub.multicanal.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -15,9 +15,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,10 +31,7 @@ class ProductControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private ProductRepository productRepository;
-
-    @MockBean
-    private VariantRepository variantRepository;
+    private ProductService productService;
 
     @MockBean
     private CatalogPublishService catalogPublishService;
@@ -42,11 +39,13 @@ class ProductControllerTest {
     @Test
     @WithMockUser
     void shouldCreateProduct_whenPayloadIsValid() throws Exception {
-        Product product = Product.create("Remera Básica");
-        Variant variant = Variant.create(product, "REM-01", new BigDecimal("15000"));
+        ProductResponse response = new ProductResponse(
+                UUID.randomUUID(),
+                "Remera Básica",
+                "",
+                List.of(new VariantResponse(UUID.randomUUID(), "REM-01", new BigDecimal("15000"))));
 
-        when(productRepository.save(any(Product.class))).thenReturn(product);
-        when(variantRepository.saveAll(anyList())).thenReturn(List.of(variant));
+        when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(response);
 
         String body = """
                 {
