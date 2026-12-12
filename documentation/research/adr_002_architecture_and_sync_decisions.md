@@ -18,7 +18,7 @@
 - **Entidades:** Uso de static factory methods (`Product.create`, `Variant.create`, `ConnectedStore.tiendanube`, etc.) y compact constructors en DTOs para evitar pasar `null`s.
 
 ## 4. Publicación Explícita vs Propagación Automática
-- **Publicación inicial (`publishProductToStores`):** Se pasa una lista explícita de `PublishTarget` (`connectedStoreId`, `categoryId`). El servicio filtra las tiendas activas que tengan adapter registrado y persiste `PublishedProduct` + `PublishedVariant`.
+- **Publicación inicial (`publishProductToStores`):** Se pasa una lista explícita de `PublishTarget` (`connectedStoreId`, `categoryId`) que puede tener **1 solo destino** (publicar en un único canal) o **N destinos** (publicar en múltiples canales en una sola llamada). El servicio filtra las tiendas activas que tengan adapter registrado y persiste `PublishedProduct` + `PublishedVariant`.
 - **Actualizaciones (`updateProductAcrossStores` / `StockSyncService`):** Las ediciones de catálogo y ajustes de stock se propagan automáticamente a todos los `PublishedProduct` y `ConnectedWarehouse` escribibles (`is_read_only = false`, excluyendo ML Full).
 
 ## 5. Borde REST Fail-Fast
