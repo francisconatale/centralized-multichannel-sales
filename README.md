@@ -1,5 +1,3 @@
-# Hub Multicanal (`hub-multicanal`)
-
 Centralized multichannel sales and catalog management platform built to unify **Tiendanube** and **MercadoLibre** operations from a single source of truth.
 
 Instead of coupling your business to each marketplace's quirks, `hub-multicanal` separates your **Canonical Domain** (products, variants, SKUs, and warehouse stock) from an **Anti-Corruption Layer** that translates and synchronizes publications, prices, images, and orders per connected store.
